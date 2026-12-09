@@ -1,17 +1,18 @@
 # Orbital Environmental Modeling
 
-This study compares simplified physical models with MATLAB Aerospace Toolbox models of the atmospheric, geomagnetic and gravitational environments encountered by a spacecraft in low Earth orbit. The objective is to characterize environmental variability and assess the limitations of lower-fidelity models relevant to spacecraft dynamics and disturbance torques.
+These studies compare simplified physical models with MATLAB Aerospace Toolbox models of the atmospheric, geomagnetic and gravitational environments encountered by a spacecraft in low Earth orbit. A separate calculation evaluates the disturbance torque from a fixed residual spacecraft dipole over three prescribed circular orbits.
 
-## Run the study
+## Run the studies
 
 From the repository root, run:
 
 ```matlab
 setup_spacecraft();
 compare_orbital_environment
+residual_magnetic_disturbance
 ```
 
-Requires MATLAB and Aerospace Toolbox, including installed magnetic-model data. The script generates three figures and exports them to `results/orbital_environment.pdf`.
+Both drivers require MATLAB and Aerospace Toolbox. The environment comparison uses installed magnetic-model data and exports three figures to `results/orbital_environment.pdf`. The residual torque driver uses `angle2dcm` and exports the torque comparison to `results/residual_magnetic_torque.png`.
 
 ## Orbital configuration
 
@@ -78,8 +79,29 @@ The perturbation is quantified using the vector difference rather than the diffe
 
 The script also evaluates the additional contribution of degrees 3–4 relative to central gravity.
 
+## 4. Residual magnetic disturbance torque
+
+[residual_magnetic_disturbance.m](residual_magnetic_disturbance.m) computes the field for inclinations of 0°, 45°, and 90° over one revolution each at a radius of 6,878 km. It uses a centered Earth dipole aligned with the spin axis and samples 1,000 times per orbit. In LVLH axes ordered along track, opposite the orbit normal, and toward nadir, the field is
+
+```math
+{}_{L}\mathbf B=\frac{\mu_m}{r^3}
+\begin{bmatrix}\sin i\cos nt\\-\cos i\\2\sin i\sin nt\end{bmatrix},
+\qquad
+{}_{B}\mathbf M_m={}_{B}\mathbf m_{\rm res}\times({}^{B}C^{L}{}_{L}\mathbf B).
+```
+
+The body frame is aligned with LVLH in these cases. The residual moment is $[1,1,1]^T$ A·m² in body axes. The model uses $\mu_m=7.96\times10^{15}$ T·m³. The [B-dot study](../attitude-control/README.md#magnetic-b-dot-detumbling) shares the LVLH field calculation and uses its own orbit and dipole constant.
+
+| Inclination | Peak disturbance torque |
+|---:|---:|
+| 0° | 34.597 μN·m |
+| 45° | 65.005 μN·m |
+| 90° | 71.766 μN·m |
+
+![Residual magnetic disturbance torque magnitude over one orbit at three inclinations](../../figures/residual_magnetic_torque.png)
+
 ## Results and scope
 
-The reference run selected WMM2025. The original magnetic-field comparison plots show a maximum model-versus-fixed-dipole directional difference of approximately 15°, and a fixed-versus-rotating dipole difference of approximately 9° (rounded visual estimates). The driver prints the precise maxima, atmospheric density ratios and gravity perturbation fractions when executed.
+The reference run selected WMM2025. Its maximum directional difference from the fixed tilted dipole was 14.7115°. The fixed and rotating tilted dipoles differed by up to 9.2882°. The driver also reports atmospheric density ratios and gravity perturbation fractions.
 
-These are standalone environment-model comparisons, not a coupled orbit or attitude simulation. The solar inputs are illustrative rather than historical measurements, and the coordinate transformation omits higher-order Earth orientation corrections. The [gravity-gradient study](../gravity-gradient/README.md) uses a separate analytical torque model; these atmosphere and magnetic field histories are not fed into that simulation.
+Both drivers use prescribed orbits and evaluate the models without propagating the attitude response to the calculated loads. The solar inputs are illustrative, and the coordinate transformation omits higher-order Earth orientation corrections. The [gravity-gradient study](../gravity-gradient/README.md) uses a separate analytical torque model.

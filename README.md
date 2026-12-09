@@ -1,8 +1,14 @@
-# Spacecraft Dynamics & Simulation
+# Spacecraft Dynamics & Control
 
-A collection of MATLAB and Simulink computational studies exploring spacecraft attitude kinematics, nonlinear rigid-body dynamics, orbital propagation, environmental modeling, gravity-gradient torques, and rotational stability.
+A collection of MATLAB and Simulink studies of spacecraft attitude dynamics and control, orbital propagation, and environmental disturbances.
 
 The project emphasizes physics-based modeling, numerical integration, and simulation verification through analytical comparisons, conservation laws, and independent numerical implementations.
+
+The [attitude-control studies](studies/attitude-control/README.md) feature quaternion feedback for inertial pointing and magnetic B-dot detumbling. In the pointing case, a **1 N·m** torque limit increases the 2% settling time from **124.7 to 150.1 s**. In the seeded detumbling case, the fastest tested gain brings the rate below **0.5°/s** at **17.28 min**, and it stays below that threshold at every remaining sample through **286.90 min**. A companion reaction-wheel study compares steady-state pitch error with an analytical prediction and tracks wheel momentum under a constant disturbance.
+
+![Pointing error and commanded torque magnitude with and without a 1 N·m torque limit](figures/pointing_saturation_comparison.png)
+
+![Body-rate comparison for four magnetic B-dot controllers over three revolutions](figures/bdot_controller_comparison.png)
 
 A featured study compares nonlinear spacecraft attitude dynamics in Simulink's Aerospace Blockset and a separate MATLAB `ode45` implementation along a prescribed 500 km circular orbit. Across five orbital revolutions, the maximum attitude disagreement between the two implementations was **0.0000634°**, measured from the relative direction cosine matrix (DCM).
 
@@ -17,6 +23,15 @@ Open the repository root in a fresh MATLAB session. The study scripts clear work
 ```matlab
 main
 test_attitude_utilities
+```
+
+Run the attitude-control studies from the repository root using base MATLAB. Each driver writes its plots to `results/`.
+
+```matlab
+setup_spacecraft();
+quaternion_inertial_pointing
+magnetic_bdot_detumbling
+reaction_wheel_pitch_control
 ```
 
 To reproduce the five-orbit comparison, use the MATLAB command window so the Simulink models can resolve their base-workspace inputs.
@@ -34,14 +49,15 @@ The script runs the orbit model itself, sets the inertia and initial attitude, s
 |---|---|
 | [Attitude kinematics](studies/attitude-kinematics/README.md) | Compose passive rotations, convert DCMs to scalar-last quaternions, and compare body-frame nadir from a DCM and quaternion. |
 | [Nonlinear rigid-body dynamics](studies/rigid-body-dynamics/README.md) | Integrate Euler’s equations with a full inertia tensor. Compare a forced spinning-body response with its linearized analytical solution. |
-| [Orbital environment](studies/environmental-modeling/README.md) | Transform ECI positions to ECEF and compare atmosphere, magnetic field, and zonal gravity models along one orbit. |
+| [Attitude control](studies/attitude-control/README.md) | Compare torque-limited quaternion pointing and unwinding, sampled magnetic B-dot controllers, and reaction-wheel pitch regulation. |
+| [Orbital environment](studies/environmental-modeling/README.md) | Compare atmosphere, magnetic field, and zonal gravity models. Evaluate residual magnetic torque at three inclinations. |
 | [Orbital propagation](studies/orbital-propagation/README.md) | Check two-body radius and speed, construct LVLH axes, and compare the J2 nodal rate against its first-order secular prediction. |
 | [Gravity-gradient attitude dynamics](studies/gravity-gradient/README.md) | Compare torque-free invariants, pitch libration, and full DCM attitude differences across two implementations. |
 | [Rotational stability](studies/rotational-stability/README.md) | Perturb two principal-axis spin states with internal energy dissipation and track the redistribution of angular momentum. |
 
 ## Attitude model and frame conventions
 
-The attitude model integrates Euler’s rotational equation in body axes,
+The gravity-gradient attitude model integrates Euler’s rotational equation in body axes,
 
 ```math
 J\dot{\boldsymbol{\omega}}=\mathbf M_g-\boldsymbol{\omega}\times(J\boldsymbol{\omega})
@@ -79,6 +95,8 @@ with the scalar-last convention and
 
 The MATLAB attitude state consists of seven components: three body angular rates and four quaternion components, subject to the unit-quaternion constraint. The driver explicitly reorders quaternion components at Aerospace Toolbox interfaces that use the scalar-first convention.
 
+The quaternion pointing study also propagates an inertial-to-body quaternion. The detumbling study instead propagates an LVLH-to-body quaternion, using the body rate relative to LVLH in the kinematics and the inertial body rate in Euler’s equation.
+
 In this repository’s mathematical notation, ${}^{B}C^{A}$ maps vector components from frame A to frame B, and ${}^{B}q^{A}$ represents the corresponding attitude rotation. A left subscript on a vector denotes the frame in which its components are expressed.
 
 | Frame or transform | Convention in the studies |
@@ -92,7 +110,7 @@ In this repository’s mathematical notation, ${}^{B}C^{A}$ maps vector componen
 
 | Quantity | Recorded result | Interpretation |
 |---|---:|---|
-| DCM reconstruction error | 4.7103 × 10⁻¹⁶ | Frobenius norm of the reconstructed DCM minus the input DCM. |
+| DCM reconstruction error | 3.0657 × 10⁻¹⁶ | Frobenius norm of the reconstructed DCM minus the input DCM. |
 | Maximum quaternion norm error | 7.280 × 10⁻¹⁰ | Maximum absolute departure from unit norm in the 20-minute torque-free MATLAB case. |
 | Relative angular momentum drift | 2.902 × 10⁻¹⁰ | One-orbit torque-free Simulink test. |
 | Relative kinetic energy drift | 6.903 × 10⁻¹⁰ | One-orbit torque-free Simulink test. |
@@ -104,22 +122,20 @@ The two attitude integrations share the prescribed trajectory and gravity-gradie
 
 ![J2 nodal precession and the first-order secular prediction](figures/j2_nodal_precession.png)
 
-The three reference plots come from my original MATLAB exports. All nine study drivers, both Simulink models, and the quaternion utility checks ran in MATLAB R2026a Update 5. The [verification record](verification/README.md) gives the measured differences and commands to reproduce them.
+The [verification record](verification/README.md) gives the MATLAB R2026a Update 5 results, original-to-refactored comparisons, and reproduction commands.
 
 ## Requirements and organization
 
-R2026a is the source Simulink model release and the target for reproduction. The default demo and utility tests use MATLAB. The environment and toolbox attitude studies use Aerospace Toolbox. The propagation and gravity-gradient studies also use Simulink and Aerospace Blockset. Pitch-extrema detection uses Signal Processing Toolbox (`findpeaks`) and Statistics and Machine Learning Toolbox (`range`). Check availability of `quaternion`, `rotmat`, and the installed magnetic model data when running the optional toolbox comparisons.
+R2026a is the source Simulink model release and the target for reproduction. The default demo, utility tests, and attitude-control drivers use base MATLAB. The environment and toolbox attitude studies use Aerospace Toolbox, and the environment comparison requires installed magnetic model data. The propagation and gravity-gradient studies also use Simulink and Aerospace Blockset. Pitch-extrema detection uses Signal Processing Toolbox (`findpeaks`) and Statistics and Machine Learning Toolbox (`range`).
 
 | Location | Contents |
 |---|---|
 | `studies/` | MATLAB driver scripts and study-specific equations, dependencies, and checks |
 | `models/` | Orbit Propagator and quaternion gravity-gradient models |
-| `utilities/` | Scalar-last quaternion composition and DCM conversion |
+| `utilities/` | Scalar-last quaternion composition and conversion, cross-product matrix, and circular-orbit dipole field |
 | `figures/` | Selected plots from the original simulations |
 | `verification/` | Tests, evidence, and reproduction notes |
 | `results/` | Local exports created on demand |
-
-I developed these implementations through graduate aerospace engineering coursework at Santa Clara University. I reorganized them here as an engineering portfolio.
 
 ## References
 

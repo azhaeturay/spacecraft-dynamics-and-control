@@ -117,7 +117,7 @@ q_1^2\\q_2^2\\q_3^2\\q_4^2
 
 The utility selects the largest squared component and computes the remaining three from the off-diagonal elements. This avoids dividing by a near-zero quaternion component, including the scalar component near 180° rotations. The resulting quaternion is normalized, and its sign is selected so that the scalar component is nonnegative when possible.
 
-The converted quaternion is used to reconstruct the DCM:
+The converted quaternion is used to reconstruct the DCM with [quaternion_to_DCM.m](../../utilities/quaternion_to_DCM.m):
 
 ```math
 {}^{B}C^{A}=
@@ -164,12 +164,12 @@ The angle between the two resulting body-frame vectors measures agreement betwee
 
 | Check | Recorded result or criterion |
 |---|---|
-| DCM reconstruction error | 4.7103 × 10⁻¹⁶ (Frobenius norm, recorded reference run) |
+| DCM reconstruction error | 3.0657 × 10⁻¹⁶ (Frobenius norm, recorded reference run) |
 | Successive quaternion composition | Error norm below 10⁻⁶ against the rounded analytical reference |
 | DCM conversion | Quaternion and DCM reconstruction errors below 10⁻¹⁰ |
 | Toolbox quaternion checks | Unit norm, DCM round-trip, object DCM and ordering-helper errors below 10⁻¹² |
 | Nadir vector agreement | Angular difference below 10⁻¹⁰° |
-| Automated utility checks | Identity, three principal-axis half turns and noncommuting composition; tolerance 10⁻¹² |
+| Automated utility checks | Identity, three principal-axis half turns, quaternion sign equivalence and noncommuting composition |
 
 The DCM reconstruction error is a measured result; the other numerical bounds in the table are the pass criteria implemented in the scripts, not additional measured error values. The manual-versus-toolbox DCM and sign-aligned quaternion differences are also printed by the comparison script.
 
@@ -183,5 +183,6 @@ The studies and utility tests were executed in MATLAB R2026a Update 5. See the [
 |---|---|---|
 | [C_q_A](../../utilities/C_q_A.m) | Two unit quaternions ordered A to B, B to C | 4 × 1 composite quaternion A to C |
 | [DCM_to_quaternion](../../utilities/DCM_to_quaternion.m) | Proper 3 × 3 DCM mapping A components to B | Normalized 4 × 1 quaternion |
+| [quaternion_to_DCM](../../utilities/quaternion_to_DCM.m) | Scalar-last quaternion representing the A-to-B rotation | Passive 3 × 3 DCM mapping A components to B |
 
-Both utilities are implemented using base MATLAB. They assume valid unit-quaternion or proper-DCM inputs; the reference tests verify representative rotations rather than exhaustive coverage or invalid-input handling.
+These utilities use base MATLAB and assume valid nonzero quaternion or proper-DCM inputs. Quaternion composition assumes unit quaternions. The reference tests cover representative rotations.

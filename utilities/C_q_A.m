@@ -20,9 +20,7 @@ qv = C_q_B(1:3);
 q4 = C_q_B(4);
 
 % skew-symmetric cross-product matrix
-qv_cross = [     0, -qv(3),  qv(2);
-    qv(3),      0, -qv(1);
-    -qv(2),  qv(1),      0];
+qv_cross = skew_matrix(qv);
 
 % quaternion multiplication matrix [C_q_B (otimes)]
 Q = [q4*eye(3) - qv_cross, qv;

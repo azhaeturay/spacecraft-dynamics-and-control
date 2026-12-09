@@ -84,4 +84,4 @@ The numerical model integrates these rate equations together with nonlinear 1-2-
 
 ## Scope and limitations
 
-The transverse rate dynamics are already linear under the assumed symmetry and constant spin; the small-angle approximation concerns the attitude kinematics. The forced-response comparison is graphical and does not currently report quantitative trajectory error. Neither study includes attitude feedback control or flexible-body dynamics.
+The forced-response driver specifies λ and μ directly. The transverse rate dynamics are linear under the assumed symmetry and constant spin. The small-angle approximation concerns the attitude kinematics. The forced-response comparison is graphical. Both studies model a rigid body in open loop.

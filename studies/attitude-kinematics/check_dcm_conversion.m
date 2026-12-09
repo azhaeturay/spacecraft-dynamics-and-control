@@ -57,16 +57,7 @@ fprintf('Quaternion Error Norm: %.10e\n', error_norm);
 
 %% verification 2: reconstruct DCM
 
-qv = C_q_A_result(1:3);
-q4 = C_q_A_result(4);
-
-qv_cross = [0,     -qv(3),  qv(2);
-    qv(3),  0,     -qv(1);
-    -qv(2),  qv(1),  0];
-
-C_reconstructed = (q4^2 - qv.'*qv)*eye(3) ...
-    - 2*q4*qv_cross ...
-    + 2*(qv*qv.');
+C_reconstructed = quaternion_to_DCM(C_q_A_result);
 
 DCM_error = norm(C_reconstructed - C_C_A, 'fro');
 

@@ -1,12 +1,12 @@
 # Verification record
 
-All nine MATLAB study drivers and the attitude utility test ran on November 26, 2026, in MATLAB R2026a Update 5 on Apple silicon. The gravity-gradient driver compiled and simulated both checked-in Simulink models. The environment driver selected WMM2025. The results below describe those configurations and initial conditions.
+All 13 study drivers and the attitude utility test ran on December 8, 2026, in MATLAB R2026a Update 5 on Apple silicon. The torque-free rigid-body driver ran via `main`. The gravity-gradient driver compiled and simulated both checked-in Simulink models, and the environment driver selected WMM2025. The results describe the supplied configurations and initial conditions.
 
 ## Reference results
 
 | Check | Quantity compared | Observed result |
 |---|---|---:|
-| Quaternion conversion | Frobenius distance from the reconstructed DCM to the input DCM | 4.7103 × 10⁻¹⁶ |
+| Quaternion conversion | Frobenius distance from the reconstructed DCM to the input DCM | 3.0657 × 10⁻¹⁶ |
 | Full-tensor torque-free body, 1,200 s | Initial energy and angular momentum magnitude | 758.4500 J and 2891.5960 kg·m²/s |
 | Same body | Maximum unit-quaternion norm deviation | 7.280 × 10⁻¹⁰ |
 | Unperturbed orbit, five revolutions | Maximum change from initial radius and speed | 3.446 × 10⁻⁸ m and 5.002 × 10⁻¹¹ m/s |
@@ -17,7 +17,22 @@ All nine MATLAB study drivers and the attitude utility test ran on November 26, 
 | Gravity gradient, five revolutions | Maximum relative rotation between Simulink and independent MATLAB attitudes | 6.3363 × 10⁻⁵° |
 | Pitch libration | Period from four detected extrema and the small-angle prediction | 117.0556 and 116.7115 min |
 
-The composition and full-tensor torque-free outputs agree with the original calculations at the displayed precision. The checked-in orbit and gravity-gradient plots come from the original MATLAB figure exports. The corresponding numerical values above are fresh run outputs. The J2 fit includes short-period motion and covers five revolutions. Angular momentum and energy drift here refer to the torque-free tests. The torque-enabled attitude exchanges angular momentum with its prescribed gravitational environment.
+The full-tensor torque-free outputs agree with the previous run at the displayed precision. Using the shared conversion helper in the DCM round trip adds unit-quaternion normalization and changes the recorded error from 4.7103 × 10⁻¹⁶ to 3.0657 × 10⁻¹⁶. The checked-in orbit and gravity-gradient plots come from the original MATLAB figure exports. The J2 fit includes short-period motion and covers five revolutions. Angular momentum and energy drift here refer to the torque-free tests. The torque-enabled attitude exchanges angular momentum with its prescribed gravitational environment.
+
+## Attitude control and magnetic disturbance checks
+
+The four original drivers were executed separately with their original helper functions. Their numeric outputs were then compared with the refactored drivers on their native time grids. All 30 compared arrays or scalars matched exactly, with maximum absolute differences of zero and identical array dimensions. The release rerun confirmed the same equality after pinning the B-dot generator to `rng(1,'twister')`, including the body-rate, quaternion, and commanded-dipole histories.
+
+| Study | Compared against the original execution | Recorded result |
+|---|---|---|
+| [Quaternion inertial pointing](../studies/attitude-control/README.md#quaternion-inertial-pointing) | Time, quaternion, body rates, torque, attitude error, cumulative rotation, and four reported metrics | 1 N·m peak with saturation. Settling changes from 124.7 to 150.1 s. Fixed-sign feedback adds 60.5021° for the opposite initial quaternion. |
+| [Magnetic B-dot detumbling](../studies/attitude-control/README.md#magnetic-b-dot-detumbling) | Time, quaternion, body rates, rate magnitude, commanded dipole, first crossing, and final rate across four cases | The tested gain of 10⁵ first reaches 0.5°/s in 17.2833 min, stays below it through the last sample, and ends at 0.142815°/s. |
+| [Reaction-wheel pitch control](../studies/attitude-control/README.md#reaction-wheel-pitch-control) | Time, pitch, pitch rate, wheel torque and momentum, gains, steady-state pitch, and time-to-limit estimate | Analytical and simulated pitch round to 0.089525°. Momentum is 0.293581 N·m·s after five orbits. Projected limit is 16.9974 orbits. |
+| [Residual magnetic disturbance](../studies/environmental-modeling/README.md#4-residual-magnetic-disturbance-torque) | Time, body-frame fields and torques across all inclinations, and peak torque | Peak torques are 34.597, 65.005, and 71.766 μN·m at 0°, 45°, and 90°. |
+
+Executed assertions also check the pointing torque cap, physical-error equality under antipodal initial quaternions with sign-aware feedback, the magnetic dipole bounds and quaternion norms, and the pitch equilibrium and momentum threshold. Utility checks exercise passive rotation composition, both quaternion signs, the cross-product matrix, and the shared field at two orbital phases. The equations, units, and frame descriptions were separately checked against the implementations. These are numerical consistency and reference-case checks for the idealized models.
+
+For the new B-dot metric, the release check independently recomputed the rate magnitude from the original body-rate histories. It found the earliest sample at which the maximum over all remaining samples was strictly below 0.5°/s. The times matched the driver's last-threshold-violation calculation at **98.6583, 222.9750, 17.2833, and 90.2500 min**, in the order of the controller table. The last output is at **17,214 s (286.90 min)**, and the result covers sampled values on this finite grid.
 
 ## Reproduce the checks
 
@@ -43,5 +58,33 @@ assert(max_moment < 1e-12 && H_drift < 1e-7 && E_drift < 1e-7)
 assert(q_drift < 1e-10 && max(angle_error) < 1e-3)
 assert(isfinite(T_pitch_sim) && abs(T_pitch_sim/T_pitch_analytical-1) < 0.01)
 ```
+
+```matlab
+quaternion_inertial_pointing
+assert(max(vecnorm(uHist(:,:,2),2,2)) <= 1+1e-12)
+assert(max(abs(phiHist(:,1)-phiHist(:,3))) < 1e-10)
+assert(abs(rad2deg(extraRotation)-60.5021) < 1e-3)
+
+magnetic_bdot_detumbling
+assert(max(abs(mHist),[],'all') <= mmax)
+assert(max(abs(vecnorm(qHist)-1),[],'all') < 1e-12)
+assert(abs(detumbleTime(3)-17.2833333333) < 1e-8)
+assert(t(end) == 17214)
+assert(max(abs(60*sustainedBelowTime-[5919.5;13378.5;1037;5415])) < 1e-9)
+remainingPeak = flip(cummax(flip(omegaMag,2),2),2);
+for c = 1:numel(sustainedBelowTime)
+    first = find(remainingPeak(c,:) < rateThreshold,1,'first');
+    assert(~isempty(first) && abs(sustainedBelowTime(c)-t(first)/60) < 1e-10)
+end
+
+reaction_wheel_pitch_control
+assert(abs(theta(end)-thetaSS) < 1e-10)
+assert(max(abs(hs)) < hLimit && tLimit > t(end))
+
+residual_magnetic_disturbance
+assert(max(abs(1e6*Tpeak-[34.597 65.005 71.766])) < 1e-3)
+```
+
+The detumbling driver sets both the seed and generator explicitly. The Simulink drivers leave modified settings in memory. Close the models without saving to return to the saved configurations.
 
 The attitude comparison uses the same ECI position time series, inertia, and initial conditions in both solvers. The angular difference comes from the relative DCM at matched times. This comparison can reveal sign, frame, quaternion-ordering, or implementation errors. A shared modeling assumption can pass both implementations. The remaining studies have their commands and model assumptions in the [study index](../README.md#engineering-studies).

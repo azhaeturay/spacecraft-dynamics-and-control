@@ -3,7 +3,6 @@ clear all; close all; clc
 %% constant body-fixed torque of spinning spacecraft
 
 % parameters
-Jat = 0.5;
 ws = 15; % rad/s
 lambda = 14.25; % rad/s
 mu = 0.1875; % rad/s^2

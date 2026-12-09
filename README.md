@@ -122,7 +122,7 @@ The two attitude integrations share the prescribed trajectory and gravity-gradie
 
 ![J2 nodal precession and the first-order secular prediction](figures/j2_nodal_precession.png)
 
-The [verification record](verification/README.md) gives the MATLAB R2026a Update 5 results, original-to-refactored comparisons, and reproduction commands.
+The [verification record](verification/README.md) documents the MATLAB R2026a Update 5 results, comparisons with reference runs, and commands to reproduce the checks.
 
 ## Requirements and organization
 
@@ -137,7 +137,9 @@ R2026a is the source Simulink model release and the target for reproduction. The
 | `verification/` | Tests, evidence, and reproduction notes |
 | `results/` | Local exports created on demand |
 
+These studies were developed through graduate coursework in spacecraft dynamics and control.
+
 ## References
 
 - MathWorks, [Orbit propagation methods](https://www.mathworks.com/help/aeroblks/orbit-pop-algorithms.html) and [6DOF (Quaternion)](https://www.mathworks.com/help/aeroblks/6dofquaternion.html).
-- MathWorks, [Aerospace Toolbox functions](https://www.mathworks.com/help/aerotbx/referencelist.html).
+- MathWorks, [Aerospace Toolbox documentation](https://www.mathworks.com/help/aerotbx/index.html).
